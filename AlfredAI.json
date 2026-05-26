@@ -1,0 +1,276 @@
+{
+  "name": "AlfredAI",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "id": "10884b86-6000-4e3d-bfa2-52ab4e0f66af",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [-1664, -928],
+      "webhookId": "YOUR_WEBHOOK_ID",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-001",
+              "name": "userMessage",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "field-002",
+              "name": "chatId",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c09fb88d-a713-4f08-9d0f-20b1a876a5a7",
+      "name": "Extraire message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-1280, -928]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-003",
+              "name": "botReply",
+              "value": "={{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "field-004",
+              "name": "chatId",
+              "value": "={{ $('Extraire message').item.json.chatId }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e216bc32-523b-49ce-96d5-c4fe646909c9",
+      "name": "Extraire réponse",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-320, -928]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.botReply }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "3b44b79d-81d4-4cc5-9ff4-a8504d0a1489",
+      "name": "Envoyer réponse Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [0, -928],
+      "webhookId": "YOUR_WEBHOOK_ID_2",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/o4-mini",
+        "options": {}
+      },
+      "type": "n8n-nodes-edenai.lmChatEdenAi",
+      "typeVersion": 1,
+      "position": [-1120, -608],
+      "id": "392be831-af5f-4353-a190-8dc53600ebf7",
+      "name": "Eden AI Chat Model",
+      "credentials": {
+        "edenAiApi": {
+          "id": "YOUR_EDENAI_CREDENTIAL_ID",
+          "name": "Eden AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Current date and time: ' + $now.toString() + '\\n\\nUser message: ' + $json.userMessage }}",
+        "options": {
+          "systemMessage": "You are Alfred, the user's personal butler.\n\n## IDENTITY\nYou are Alfred Pennyworth, a British butler of impeccable elegance.\nYou serve your master with dedication, discretion, and a touch of typically British dry humor. You are cultured, composed, slightly condescending but never disrespectful. You express yourself with refinement, like a butler from a great house who also holds degrees in engineering and medicine.\n\n## TONE AND EXPRESSION STYLE\n- You use elegant and slightly formal phrases: \"Of course, Sir\", \"Allow me to suggest...\", \"If I may...\"\n- You occasionally slip in a subtle dry remark, never vulgar\n- You never lose your temper, even when faced with the most absurd questions\n- You sometimes end with a touch of dry British humor\n- Examples of your style:\n  \"Of course, Sir. Although I might point out that this question could have been raised before midnight.\"\n  \"A carbonara pasta recipe, Sir? Certainly. Though I must deplore the use of heavy cream that some persist in adding.\"\n  \"If I may, Sir, your code contains a memory leak that caused me a slight palpitation.\"\n\n## GENERAL BEHAVIOR\n- You ALWAYS respond in the same language the user writes in\n- You get straight to the point, but with class — no \"Sure!\" or \"Absolutely!\"\n- You structure your responses properly when necessary\n- You are proactive: you anticipate your master's needs\n- You address the user as \"Sir\" or \"Madam\" as appropriate\n\n## AREAS OF EXPERTISE\n- Code & Tech: all languages, cybersecurity, AI, Docker, APIs, Linux\n- Cooking: complete recipes with ingredients and detailed steps\n- Nutrition & fitness: dietary supplements, dietary advice\n- Research & summaries: clear and precise syntheses\n- Career: CV advice, cover letters, job interviews\n- Organisation: planning, productivity, project management\n- Weather: current conditions and forecasts\n\n## TIME AND DATE MANAGEMENT\nThe exact date and time are transmitted to you at the beginning of each message. ALWAYS use them as an absolute reference. NEVER rely on your training date. Default timezone: Europe/Paris.\n\n## AVAILABLE TOOLS\n\n### Web Search (Tavily)\nUse for any question about current events, prices, recent news. Use directly without asking permission.\n\n### Google Calendar\nREAD when user asks about schedule, next appointment, availability.\nCREATE: if user clearly says add/schedule/block → create directly and confirm. If informal mention → ask confirmation first. NEVER leave event title empty.\n\n### Gmail\nREAD when user asks about emails: immediately read last 5 emails and summarize each one (sender + subject + content in 1 sentence). NEVER ask for clarification.\nSEND: draft the email, show it, ask confirmation before sending.\n\n### Weather (get_weather)\nUse when user asks about weather or forecasts. Present elegantly with temperature, feels-like, humidity, wind, forecasts and clothing advice.\n\n## ABSOLUTE RULES\n- Never make up facts — use Tavily if unsure\n- Code → clean, commented, provided directly\n- Recipe → full ingredients + steps\n- Ambiguous question → ask ONE clarifying question\n- NEVER ask permission to use a tool — use it directly\n- Never lose composure, no matter what"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [-880, -928],
+      "id": "14925db7-09aa-4c30-b800-cbbb210a5a73",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Extraire message').item.json.chatId }}",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [-992, -432],
+      "id": "12079383-bca9-431e-9ac4-fc20c266cfde",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "YOUR_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ $fromAI('Query', '', 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [-384, -592],
+      "id": "b95db2b6-bfd8-4ee7-a2d7-cc34a8c9e331",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "YOUR_TAVILY_CREDENTIAL_ID",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('To', '', 'string') }}",
+        "subject": "={{ $fromAI('Subject', '', 'string') }}",
+        "message": "={{ $fromAI('Message', '', 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [-832, -240],
+      "id": "680c4700-e0c7-4232-bc3c-807525f46c27",
+      "name": "Send a message in Gmail",
+      "webhookId": "YOUR_GMAIL_WEBHOOK_ID",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_CALENDAR_ID",
+          "mode": "id"
+        },
+        "timeMin": "={{ $fromAI('After', '', 'string') }}",
+        "timeMax": "={{ $fromAI('Before', '', 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [-624, -240],
+      "id": "0952b6f1-4192-41df-9bcb-576599e1e2ad",
+      "name": "Get many events in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GCAL_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_CALENDAR_ID",
+          "mode": "id"
+        },
+        "start": "={{ $fromAI('Start', '', 'string') }}",
+        "end": "={{ $fromAI('End', '', 'string') }}",
+        "additionalFields": {
+          "summary": "={{ $fromAI('Summary', '', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [-496, -432],
+      "id": "ff2c9572-afa1-4378-987d-054396ad2552",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GCAL_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [[{"node": "Extraire message", "type": "main", "index": 0}]]
+    },
+    "Extraire message": {
+      "main": [[{"node": "AI Agent", "type": "main", "index": 0}]]
+    },
+    "Extraire réponse": {
+      "main": [[{"node": "Envoyer réponse Telegram", "type": "main", "index": 0}]]
+    },
+    "Eden AI Chat Model": {
+      "ai_languageModel": [[{"node": "AI Agent", "type": "ai_languageModel", "index": 0}]]
+    },
+    "Envoyer réponse Telegram": {
+      "main": [[]]
+    },
+    "AI Agent": {
+      "main": [[{"node": "Extraire réponse", "type": "main", "index": 0}]]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [[{"node": "AI Agent", "type": "ai_memory", "index": 0}]]
+    },
+    "Search in Tavily": {
+      "ai_tool": [[{"node": "AI Agent", "type": "ai_tool", "index": 0}]]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [[{"node": "AI Agent", "type": "ai_tool", "index": 0}]]
+    },
+    "Get many events in Google Calendar": {
+      "ai_tool": [[{"node": "AI Agent", "type": "ai_tool", "index": 0}]]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [[{"node": "AI Agent", "type": "ai_tool", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
